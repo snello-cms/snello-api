@@ -5,6 +5,7 @@ import io.snello.model.pojo.DocumentFormData;
 
 import jakarta.ws.rs.core.StreamingOutput;
 import java.io.File;
+import java.nio.file.Path;
 import java.util.Map;
 
 public class BlobStorageService implements StorageService {
@@ -16,6 +17,11 @@ public class BlobStorageService implements StorageService {
     @Override
     public Map<String, Object> upload(DocumentFormData documentFormData) throws Exception {
         return null;
+    }
+
+    @Override
+    public void writeDerivative(String path, Path source, String mediaType) {
+        throw new UnsupportedOperationException("Blob storage is not implemented");
     }
 
     @Override

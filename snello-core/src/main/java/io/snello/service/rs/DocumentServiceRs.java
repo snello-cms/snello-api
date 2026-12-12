@@ -29,6 +29,7 @@ import io.snello.util.ContentDispositionUtils;
 
 import static io.snello.util.ContentDispositionUtils.downloadName;
 import static io.snello.util.DocumentUtils.hasFormatToken;
+import static io.snello.util.DocumentUtils.derivativePath;
 import static io.snello.util.DocumentUtils.resolveRemoteFile;
 import static io.snello.util.DocumentUtils.validateDocumentFormData;
 import static jakarta.ws.rs.core.Response.ok;
@@ -78,8 +79,7 @@ public class DocumentServiceRs {
         if (format != null && !format.isBlank()) {
             boolean itemExists = hasFormatToken(formats, format);
             if (itemExists) {
-                String duuid = uuid + "_" + format;
-                String dpath = path.replace(uuid, duuid);
+                String dpath = derivativePath(path, uuid, format);
                 StreamingOutput output = documentsService.streamingOutput(dpath, mimetype);
                 return Response.ok(output)
                         .header("Content-Disposition", ContentDispositionUtils.of("attachment", filename))
@@ -120,10 +120,9 @@ public class DocumentServiceRs {
         String requestedFormat = (format != null && !format.isBlank()) ? "webp_" + format.trim() : "webp";
         boolean itemExists = hasFormatToken(formats, requestedFormat);
         if (itemExists) {
-            String duuid = uuid + "_" + requestedFormat;
-            String dpath = path.replace(uuid, duuid);
+            String dpath = derivativePath(path, uuid, requestedFormat);
             StreamingOutput output = documentsService.streamingOutput(dpath, mimetype);
-            return Response.ok(output)
+            return Response.ok(output, "image/webp")
                     .header("Content-Disposition", "inline; filename=\"" + uuid + ".webp" + "\"")
                     .build();
         } else if (isConvertible) {
@@ -135,7 +134,7 @@ public class DocumentServiceRs {
         }
 
         StreamingOutput output = documentsService.streamingOutput(path, mimetype);
-        return Response.ok(output)
+        return Response.ok(output, mimetype != null && !mimetype.isBlank() ? mimetype : MediaType.APPLICATION_OCTET_STREAM)
                 .header("Content-Disposition", "inline; filename=\"" + filename + "\"")
                 .build();
     }

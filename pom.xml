@@ -6,7 +6,7 @@
 
     <groupId>io.snello</groupId>
     <artifactId>snello-parent</artifactId>
-    <version>6.0.0-RC2</version>
+    <version>6.0.0-RC3</version>
     <packaging>pom</packaging>
     <name>snello-parent</name>
     <description>Snello multi-module parent: core + ai + control / query / mcp / all-in-one apps</description>
@@ -27,7 +27,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>4.0.1</quarkus.platform.version>
+        <quarkus.platform.version>4.0.2</quarkus.platform.version>
         <jandex-plugin.version>3.3.1</jandex-plugin.version>
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.6.0</surefire-plugin.version>
@@ -158,11 +158,8 @@
                         </archive>
                     </configuration>
                 </plugin>
-                <!--
-                  Quarkus reads module names from module-info.class or JAR Automatic-Module-Name.
-                  Workspace apps resolve as target/classes (DirectoryPathTree), which ignores MANIFEST.MF.
-                  Generate the stub only at prepare-package — earlier breaks test-compile (modular javac).
-                -->
+                <!-- Remove descriptors left by earlier builds. Generating them in target/classes races IDE builds;
+                     packaged apps use Automatic-Module-Name instead. -->
                 <plugin>
                     <artifactId>maven-antrun-plugin</artifactId>
                     <version>3.1.0</version>
@@ -189,27 +186,6 @@
                             <configuration>
                                 <target>
                                     <delete file="${project.build.outputDirectory}/module-info.class" quiet="true"/>
-                                </target>
-                            </configuration>
-                        </execution>
-                        <execution>
-                            <id>generate-jpms-module-info</id>
-                            <phase>prepare-package</phase>
-                            <goals>
-                                <goal>run</goal>
-                            </goals>
-                            <configuration>
-                                <target>
-                                    <mkdir dir="${project.build.outputDirectory}"/>
-                                    <echo file="${project.build.directory}/module-info.java"
-                                          message="module ${snello.automatic.module.name} {}&#10;"/>
-                                    <exec executable="javac" failonerror="true" resolveexecutable="true">
-                                        <arg value="--release"/>
-                                        <arg value="${maven.compiler.release}"/>
-                                        <arg value="-d"/>
-                                        <arg value="${project.build.outputDirectory}"/>
-                                        <arg value="${project.build.directory}/module-info.java"/>
-                                    </exec>
                                 </target>
                             </configuration>
                         </execution>

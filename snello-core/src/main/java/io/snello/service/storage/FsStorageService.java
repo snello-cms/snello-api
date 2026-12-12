@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -62,6 +63,22 @@ public class FsStorageService implements StorageService {
         map.put(TABLE_NAME, documentFormData.table_name);
         map.put(TABLE_KEY, documentFormData.table_key);
         return map;
+    }
+
+    @Override
+    public void writeDerivative(String path, Path source, String mediaType) throws Exception {
+        Path target = Paths.get(basePath, path);
+        Path staged = Files.createTempFile(target.getParent(), ".derivative-", ".tmp");
+        try {
+            Files.copy(source, staged, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(staged);
+        }
     }
 
     @Override

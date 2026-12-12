@@ -3,7 +3,7 @@
 ![Snello Logo](docs/images/snello-logo.svg)
 
 [![Built with Maven](https://img.shields.io/badge/Built%20with-Maven-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
-[![Quarkus](https://img.shields.io/badge/Quarkus-4.0.1-4695EB?logo=quarkus&logoColor=white)](https://quarkus.io/)
+[![Quarkus](https://img.shields.io/badge/Quarkus-4.0.2-4695EB?logo=quarkus&logoColor=white)](https://quarkus.io/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
 Snello is a metadata-driven headless CMS API.
@@ -37,9 +37,9 @@ DB-facing JVM images use Quarkus **mutable-jar** and Keycloak-style **re-augment
 | Branch | App version | Quarkus | Docker tags |
 |---|---|---|---|
 | `main` | `5.1.1` | 3.40.1.1 | `:5.1.1`, `:latest` |
-| `6.0.0-alpha` | `6.0.0-RC2` | 4.0.1 | `:6.0.0-RC2`, `:rc` (no `:latest` until GA) |
+| `6.0.0-alpha` | `6.0.0-RC3` | 4.0.2 | `:6.0.0-RC3`, `:rc` (no `:latest` until GA) |
 
-**6.0.0-RC2** on Quarkus **4.0.1** (native base image aligned to Quarkus scaffold `ubi10/ubi-minimal:10.3`). Earlier drops: `6.0.x-alpha`, then `6.0.0-RC1`. GA will publish `:latest` when the version has no alpha/RC qualifier.
+**6.0.0-RC3** uses Quarkus **4.0.2** (native base image aligned to Quarkus scaffold `ubi10/ubi-minimal:10.3`). Earlier drops: `6.0.x-alpha`, `6.0.0-RC1`, and `6.0.0-RC2`. GA will publish `:latest` when the version has no alpha/RC qualifier.
 
 Architecture notes for 6.x (facets, planes, roadmap status): [ARCHITECTURE_REENGINEERING.md](docs/ARCHITECTURE_REENGINEERING.md) · [IT](docs/ARCHITECTURE_REENGINEERING.it.md).
 
@@ -110,6 +110,9 @@ docker run --rm -p 8080:8080 -e SNELLO_DB_KIND=postgresql snellocms/snello-contr
 ./snello-control-app/src/main/scripts/snello-optimize.sh \
   snello-control-app/target/quarkus-app/quarkus-run.jar
 ```
+
+Application JARs declare their module names in the manifest. The build does not generate `module-info.class` in
+`target/classes`, avoiding races with IDE incremental compilation.
 
 ### All-in-one (H2 + admin SPA, external SSO)
 

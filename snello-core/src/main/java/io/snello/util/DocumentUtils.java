@@ -165,4 +165,16 @@ public final class DocumentUtils {
         }
         return false;
     }
+
+    public static String derivativePath(String path, String uuid, String format) {
+        if (path == null || uuid == null || uuid.isBlank() || format == null || format.isBlank()) {
+            throw new IllegalArgumentException("Invalid document derivative path");
+        }
+        int filenameStart = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+        String filename = path.substring(filenameStart);
+        if (!filename.contains(uuid)) {
+            throw new IllegalArgumentException("Document filename does not contain its UUID: " + path);
+        }
+        return path.substring(0, filenameStart) + filename.replace(uuid, uuid + "_" + format);
+    }
 }

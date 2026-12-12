@@ -4,6 +4,7 @@ import io.snello.model.pojo.DocumentFormData;
 import jakarta.ws.rs.core.StreamingOutput;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.Map;
 
 public interface StorageService {
@@ -12,6 +13,7 @@ public interface StorageService {
 
     Map<String, Object> upload(DocumentFormData documentFormData) throws Exception;
 
+    void writeDerivative(String path, Path source, String mediaType) throws Exception;
 
     Map<String, Object> write(File file,
                               String uuid,

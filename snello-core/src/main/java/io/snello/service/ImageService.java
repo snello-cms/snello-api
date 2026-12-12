@@ -4,7 +4,6 @@ package io.snello.service;
 import io.quarkus.logging.Log;
 import io.snello.api.service.StorageService;
 import io.snello.model.events.ImageEvent;
-import io.snello.model.pojo.DocumentFormData;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.ObservesAsync;
 import jakarta.inject.Inject;
@@ -21,6 +20,7 @@ import java.util.Map;
 
 import static io.snello.management.AppConstants.*;
 import static io.snello.util.DocumentUtils.hasFormatToken;
+import static io.snello.util.DocumentUtils.derivativePath;
 
 @ApplicationScoped
 public class ImageService {
@@ -70,15 +70,16 @@ public class ImageService {
                 String formats = (String) map.get(FORMATS);
                 boolean itemExists = hasFormatToken(formats, "webp");
                 if (!itemExists) {
-                    String ruuid = uuid + "_webp";
                     BufferedImage originalImg = downloadImageFromS3(path, mimetype);
                     if (originalImg == null) {
                         Log.error("Unable to read image from storage for uuid " + uuid);
                         return;
                     }
                     ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-                    ImageIO.write(originalImg, "webp", outputStream);
-                    uploadImageToS3(ruuid, outputStream, map);
+                    if (!ImageIO.write(originalImg, "webp", outputStream)) {
+                        throw new IllegalStateException("No WebP image writer available");
+                    }
+                    uploadDerivative(derivativePath(path, uuid, "webp"), outputStream, "image/webp");
                     if (formats != null && !formats.trim().isEmpty()) {
                         map.put(FORMATS, formats + "," + "webp");
                     } else {
@@ -107,14 +108,13 @@ public class ImageService {
                 String formats = (String) map.get(FORMATS);
                 boolean itemExists = hasFormatToken(formats, webpFormat);
                 if (!itemExists) {
-                    String ruuid = uuid + "_" + webpFormat;
                     BufferedImage originalImg = downloadImageFromS3(path, mimetype);
                     if (originalImg == null) {
                         Log.error("Unable to read image from storage for uuid " + uuid);
                         return;
                     }
                     ByteArrayOutputStream outputStream = resizeAsFormat(originalImg, format, "webp");
-                    uploadImageToS3(ruuid, outputStream, map);
+                    uploadDerivative(derivativePath(path, uuid, webpFormat), outputStream, "image/webp");
                     if (formats != null && !formats.trim().isEmpty()) {
                         map.put(FORMATS, formats + "," + webpFormat);
                     } else {
@@ -143,14 +143,13 @@ public class ImageService {
                 String formats = (String) map.get(FORMATS);
                 boolean itemExists = hasFormatToken(formats, format);
                 if (!itemExists) {
-                    String ruuid = uuid + "_" + format;
                     BufferedImage originalImg = downloadImageFromS3(path, mimetype);
                     if (originalImg == null) {
                         Log.error("Unable to read image from storage for uuid " + uuid);
                         return;
                     }
                     ByteArrayOutputStream resizedBaos = resize(originalImg, format, mimetype);
-                    uploadImageToS3(ruuid, resizedBaos, map);
+                    uploadDerivative(derivativePath(path, uuid, format), resizedBaos, mimetype);
                     if (formats != null && !formats.trim().isEmpty()) {
                         map.put(FORMATS, formats + "," + format);
                     } else {
@@ -170,6 +169,9 @@ public class ImageService {
     }
 
     private ByteArrayOutputStream resizeAsFormat(BufferedImage originalImage, String format, String targetImgFormat) throws Exception {
+        if (!format.matches("[0-9]+x[0-9]+")) {
+            throw new IllegalArgumentException("Invalid image dimensions: " + format);
+        }
         String[] tokens = format.split("x");
         int targetWidth = Integer.valueOf(tokens[0]);
         int targetHeight = Integer.valueOf(tokens[1]);
@@ -195,24 +197,14 @@ public class ImageService {
         return originalImage;
     }
 
-    private void uploadImageToS3(String uuid, ByteArrayOutputStream resizedBaos, Map<String, Object> map) throws Exception {
-        // storage uploads from a file, so hand the resized bytes over through a short-lived temp file
-        java.nio.file.Path resizedFile = java.nio.file.Files.createTempFile("resized_" + uuid + "_", ".img");
-        DocumentFormData documentFormData = new DocumentFormData();
+    private void uploadDerivative(String path, ByteArrayOutputStream resizedBaos, String mediaType) throws Exception {
+        java.nio.file.Path resizedFile = java.nio.file.Files.createTempFile("resized_", ".img");
         try {
             try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(resizedFile)) {
                 resizedBaos.writeTo(out);
             }
-            documentFormData.localFile = resizedFile;
-            documentFormData.localFileTemporary = true;
-            documentFormData.uuid = uuid;
-            documentFormData.mimeType = (String) map.get(DOCUMENT_MIME_TYPE);
-            documentFormData.filename = (String) map.get(DOCUMENT_NAME);
-            documentFormData.table_name = (String) map.get(TABLE_NAME);
-            documentFormData.table_key = (String) map.get(TABLE_KEY);
-            documentsService.upload(documentFormData);
+            documentsService.writeDerivative(path, resizedFile, mediaType);
         } finally {
-            documentFormData.cleanup();
             java.nio.file.Files.deleteIfExists(resizedFile);
         }
     }

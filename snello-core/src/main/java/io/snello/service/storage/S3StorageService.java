@@ -90,6 +90,17 @@ public class S3StorageService implements StorageService {
     }
 
     @Override
+    public void writeDerivative(String path, Path source, String mediaType) throws Exception {
+        minioClient.uploadObject(
+                UploadObjectArgs.builder()
+                        .bucket(bucketName)
+                        .object(path)
+                        .contentType(mediaType)
+                        .filename(source.toString())
+                        .build());
+    }
+
+    @Override
     public Map<String, Object> write(File file, String uuid, String table_name) throws Exception {
         Map<String, Object> map = new HashMap<>();
         String extension = ResourceFileUtils.getExtension(file.getName());

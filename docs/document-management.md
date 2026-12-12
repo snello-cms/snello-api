@@ -61,6 +61,7 @@ Document endpoints are exposed by [snello-core/src/main/java/io/snello/service/r
 - `GET /api/documents/{uuid}/download`
 - `GET /api/documents/{uuid}/download/{name}`
 - `GET /api/documents/{uuid}/webp`
+- `GET /api/documents/{uuid}/webp?format=400x400` for a resized WebP
 
 ## Upload Workflow
 
@@ -109,6 +110,9 @@ Async processor:
 - [snello-core/src/main/java/io/snello/service/ImageService.java](../snello-core/src/main/java/io/snello/service/ImageService.java)
 
 `ImageService` listens with `@ObservesAsync`, generates derivative files, uploads them through `StorageService`, and updates the document `formats` field.
+Filesystem and S3 derivatives are written to the same path used by the download endpoints: the original path with
+`_<format>` inserted after the document UUID. The original file and its stored path remain unchanged.
+WebP responses use `image/webp`; while generation is pending, the original is returned with its original media type.
 
 ## Notes
 
