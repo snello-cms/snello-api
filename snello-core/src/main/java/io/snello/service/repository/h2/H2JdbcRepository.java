@@ -203,7 +203,9 @@ public class H2JdbcRepository implements JdbcRepository {
 
         String normalizedSort = sort == null ? null : sort.trim();
         if (normalizedSort != null && !normalizedSort.isEmpty()) {
-            if (normalizedSort.contains(":")) {
+            if (normalizedSort.equalsIgnoreCase("random")) {
+                order_limit.append(_ORDER_BY_).append("RANDOM()");
+            } else if (normalizedSort.contains(":")) {
                 String[] sort_ = normalizedSort.split(":");
                 order_limit.append(_ORDER_BY_).append(sort_[0]).append(" ").append(sort_[1]);
             } else {
@@ -257,7 +259,9 @@ public class H2JdbcRepository implements JdbcRepository {
 
         String normalizedSort = sort == null ? null : sort.trim();
         if (normalizedSort != null && !normalizedSort.isEmpty()) {
-            if (normalizedSort.contains(":")) {
+            if (normalizedSort.equalsIgnoreCase("random")) {
+                order_limit.append(_ORDER_BY_).append("RANDOM()");
+            } else if (normalizedSort.contains(":")) {
                 String[] sort_ = normalizedSort.split(":");
                 order_limit.append(_ORDER_BY_).append(sort_[0]).append(" ").append(sort_[1]);
             } else {

@@ -600,7 +600,8 @@ public class IntrospectService {
 
     /**
      * The one entity table whose keys contain every value, if any. Values with spaces are never keys.
-     * Only probes name-affine candidates (capped): a full-catalog scan is O(metadatas) SQL per enum column.
+     * Probes the full key set only when small; larger catalogs use capped name-affine candidates to avoid O(metadata)
+     * SQL per enum column.
      */
     private Optional<JoinGuess> joinByValues(String table, String column, Set<String> values,
                                              Map<String, KeyGuess> keys) {
@@ -610,11 +611,12 @@ public class IntrospectService {
             }
         }
         List<Map.Entry<String, KeyGuess>> candidates = new ArrayList<>();
+        boolean smallKeySet = keys.size() <= JOIN_BY_VALUES_MAX_CANDIDATES;
         for (Map.Entry<String, KeyGuess> e : keys.entrySet()) {
             if (e.getKey().equalsIgnoreCase(table)) {
                 continue;
             }
-            if (nameAffinity(column, e.getKey()) || nameAffinity(table, e.getKey())) {
+            if (smallKeySet || nameAffinity(column, e.getKey()) || nameAffinity(table, e.getKey())) {
                 candidates.add(e);
             }
         }
@@ -661,16 +663,31 @@ public class IntrospectService {
         for (String part : name.split("[_\\s]+")) {
             if (!part.isBlank()) {
                 out.add(part);
+                out.add(singularToken(part));
                 // strip common id suffixes so brand_id affinity-matches brands
                 if (part.endsWith("id") && part.length() > 2) {
-                    out.add(part.substring(0, part.length() - 2));
+                    String token = part.substring(0, part.length() - 2);
+                    out.add(token);
+                    out.add(singularToken(token));
                 }
                 if (part.endsWith("uuid") && part.length() > 4) {
-                    out.add(part.substring(0, part.length() - 4));
+                    String token = part.substring(0, part.length() - 4);
+                    out.add(token);
+                    out.add(singularToken(token));
                 }
             }
         }
         return out;
+    }
+
+    private static String singularToken(String token) {
+        if (token.length() > 4 && token.endsWith("ies")) {
+            return token.substring(0, token.length() - 3) + "y";
+        }
+        if (token.length() > 3 && token.endsWith("s") && !token.endsWith("ss")) {
+            return token.substring(0, token.length() - 1);
+        }
+        return token;
     }
 
     /** Cheap pre-check on the sample before counting values on the whole table. */

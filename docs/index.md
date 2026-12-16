@@ -1,6 +1,6 @@
 # Snello API Docs
 
-Functional and technical documentation for Snello **6.x** (`6.0.0-RC3`).
+Functional and technical documentation for Snello **6.x** (`6.0.0-RC4`).
 
 Architecture:
 
@@ -33,6 +33,7 @@ Architecture:
 ### Documents & AI
 
 - [Document Management](document-management.md)
+- [Utilizzo delle immagini WebP](webp.md) — endpoint WebP e percorso `/media/{uuid}` del sito beta
 - [AI Agent](ai-agent.md)
 - [AI Tools Schema](ai-tools-schema.md)
 - [AI metadata enrichment](ai-metadata-enrichment.md) — multi-pass labels / groups / join vs multijoin (200+ tables)

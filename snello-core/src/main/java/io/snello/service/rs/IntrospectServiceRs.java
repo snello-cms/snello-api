@@ -126,6 +126,7 @@ public class IntrospectServiceRs {
 
     @POST
     @Path("/batch/{uuid}/cancel")
+    @Consumes(MediaType.WILDCARD)
     @RolesAllowed({"Admin", "admin", "Manager", "manager"})
     public Response cancelBatch(@PathParam("uuid") String uuid) throws Exception {
         IntrospectJob job = batchService.cancel(uuid);

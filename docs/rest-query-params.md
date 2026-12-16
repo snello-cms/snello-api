@@ -14,13 +14,21 @@ These are reserved parameters that control the result set shape.
 |---|---|---|
 | `_limit` | Maximum number of records to return | `_limit=10` |
 | `_start` | Offset (zero-based) of the first record to return | `_start=20` |
-| `_sort` | Sort field and direction (`field:asc` or `field:desc`) | `_sort=created_at:desc` |
+| `_sort` | Sort field and direction (`field:asc` or `field:desc`), or `random` for random ordering | `_sort=created_at:desc` |
 | `select_fields` | Comma-separated list of fields to include in the response | `select_fields=id,name,email` |
 
 **Example — paginated and sorted request:**
 ```
 GET /api/datalist/metadata/articles?_limit=10&_start=0&_sort=published_at:desc
 ```
+
+To return a random page (for example, one random article), use:
+
+```
+GET /api/articles?_sort=random&_limit=1
+```
+
+Random sorting is translated by the database repository; H2 and PostgreSQL use `RANDOM()`, while SQL Server uses `NEWID()`.
 
 ---
 
