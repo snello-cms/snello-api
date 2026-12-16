@@ -16,7 +16,7 @@ on:
         required: false
         default: 'all'
       admin_image:
-        description: 'Admin image for snello-all-in-one (default in Dockerfile.jvm: snellocms/snello-admin:edge)'
+        description: 'Admin image for snello-all-in-one (default from Dockerfile.jvm)'
         required: false
         default: ''
       reason:
