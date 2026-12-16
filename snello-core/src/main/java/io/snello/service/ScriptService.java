@@ -98,7 +98,12 @@ public class ScriptService {
         bindings.put("key", key);
         bindings.put("map", map);
         engine.eval(PRELUDE, bindings); // separate eval: keeps line/column numbers of the user script intact
-        engine.eval(js, bindings);
+        if (action != null && action.uuid != null) {
+            ScopedValue.where(io.snello.service.mail.MailJournal.ACTION, action.uuid)
+                    .call(() -> engine.eval(js, bindings));
+        } else {
+            engine.eval(js, bindings);
+        }
     }
 
 }

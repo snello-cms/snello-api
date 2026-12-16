@@ -24,6 +24,9 @@ public class LogFilter implements ContainerRequestFilter {
     @Override
     public void filter(ContainerRequestContext requestContext) throws IOException {
         String principal = "system";
+        // Mail payloads may contain private correspondence or webhook metadata.
+        String resource = requestContext.getUriInfo().getPath().replaceFirst("^/", "");
+        if (resource.startsWith("api/mail/") || resource.startsWith("webhooks/mail/")) return;
         if (requestContext.getHeaderString("accept") == null
                 || requestContext.getEntityStream() == null
                 || !requestContext.getHeaderString("accept").contains("application/json")
