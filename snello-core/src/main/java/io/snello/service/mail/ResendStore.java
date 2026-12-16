@@ -20,7 +20,6 @@ public class ResendStore {
     @ConfigProperty(name="snello.mail.tracking.resend.key") Optional<String> key = Optional.empty();
     @ConfigProperty(name="snello.mail.tracking.resend.days", defaultValue="7") int lifetime;
     @ConfigProperty(name="snello.mail.tracking.enabled", defaultValue="true") boolean tracking;
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     public record Payload(String subject, String html, String address) {}
 
@@ -41,7 +40,8 @@ public class ResendStore {
 
     String encrypt(String row, Payload payload) throws GeneralSecurityException {
         byte[] iv = new byte[12];
-        RANDOM.nextBytes(iv);
+        // Generate the nonce at runtime so native images never embed a seeded PRNG.
+        new SecureRandom().nextBytes(iv);
         byte[] bytes = json.writeValueAsBytes(payload);
         if (bytes.length > 1048576) return null;
         byte[] encrypted = cipher(Cipher.ENCRYPT_MODE,iv,row).doFinal(bytes);
