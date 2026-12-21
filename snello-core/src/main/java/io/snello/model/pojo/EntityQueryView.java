@@ -3,6 +3,7 @@ package io.snello.model.pojo;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.snello.model.FieldDefinition;
 import io.snello.model.Metadata;
+import io.snello.model.ApiAccessMode;
 
 import java.util.List;
 
@@ -21,7 +22,7 @@ public record EntityQueryView(
         String orderBy,
         String aliasTable,
         String aliasCondition,
-        boolean apiProtected,
+        ApiAccessMode apiAccessMode,
         String usernameField,
         List<FieldQueryView> fields) {
 
@@ -31,7 +32,7 @@ public record EntityQueryView(
                 : fieldDefinitions.stream().map(FieldQueryView::of).toList();
         return new EntityQueryView(m.table_name, m.table_key, m.table_key_type, m.table_key_addition,
                 m.select_fields, m.order_by, m.alias_table, m.alias_condition,
-                m.api_protected, m.username_field, fields);
+                m.apiAccessMode(), m.username_field, fields);
     }
 
     public boolean hasAlias() {
@@ -45,6 +46,6 @@ public record EntityQueryView(
 
     /** Row-level filtering is active only when the entity is protected and names its owner column. */
     public boolean rowLevelSecured() {
-        return apiProtected && usernameField != null && !usernameField.isBlank();
+        return apiAccessMode == ApiAccessMode.PERSONAL && usernameField != null && !usernameField.isBlank();
     }
 }

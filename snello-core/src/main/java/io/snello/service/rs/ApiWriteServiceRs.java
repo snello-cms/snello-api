@@ -6,6 +6,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.snello.util.FieldDefinitionUtils;
 import io.snello.management.SnelloPlane;
 import io.snello.model.Metadata;
+import io.snello.model.ApiAccessMode;
 import io.snello.service.ApiService;
 import io.snello.util.RowValidator;
 import io.snello.util.TableKeyUtils;
@@ -58,12 +59,16 @@ public class ApiWriteServiceRs {
             Log.infof("post table=%s: no metadata -> 404", table);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        Response accessDenied = requireWriteAccess(metadata, table, "post", null);
+        if (accessDenied != null) {
+            return accessDenied;
+        }
         Response notAllowed = requireWriteRole(metadata, table, "post", null);
         if (notAllowed != null) {
             return notAllowed;
         }
         String key = metadata.table_key;
-        if (metadata.api_protected) {
+        if (metadata.apiAccessMode() == ApiAccessMode.PERSONAL) {
             if (!isAdminOrManager(securityContext)) {
                 if (!isAuthenticated(securityContext)) {
                     Log.infof("post table=%s: anonymous on protected table -> 401", table);
@@ -94,13 +99,17 @@ public class ApiWriteServiceRs {
             Log.infof("put table=%s uuid=%s: no metadata -> 404", table, uuid);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        Response accessDenied = requireWriteAccess(metadata, table, "put", uuid);
+        if (accessDenied != null) {
+            return accessDenied;
+        }
         Response notAllowed = requireWriteRole(metadata, table, "put", uuid);
         if (notAllowed != null) {
             return notAllowed;
         }
         String key = apiService.table_key(table);
         // Ownership first: the owner value must be fixed before the slug is derived (lovers slugs on username).
-        if (metadata.api_protected) {
+        if (metadata.apiAccessMode() == ApiAccessMode.PERSONAL) {
             if (!isAuthenticated(securityContext)) {
                 Log.infof("put table=%s uuid=%s: anonymous on protected table -> 401", table, uuid);
                 return Response.status(Response.Status.UNAUTHORIZED).build();
@@ -143,6 +152,9 @@ public class ApiWriteServiceRs {
      * @return the refusal (401 anonymous, 403 without the role), or null when the write may go on
      */
     private Response requireWriteRole(Metadata metadata, String table, String operation, String uuid) {
+        if (isAdminOrManager(securityContext) || metadata.apiAccessMode() == ApiAccessMode.CREATE_ONLY) {
+            return null;
+        }
         if (metadata.write_roles == null || metadata.write_roles.isBlank()) {
             return null;
         }
@@ -161,6 +173,48 @@ public class ApiWriteServiceRs {
         return Response.status(Response.Status.FORBIDDEN)
                 .entity(Map.of("msg", "only " + metadata.write_roles.trim() + " can change " + table))
                 .type(MediaType.APPLICATION_JSON).build();
+    }
+
+    private Response requireWriteAccess(Metadata metadata, String table, String operation, String uuid) {
+        if (isAdminOrManager(securityContext)) {
+            return null;
+        }
+        ApiAccessMode mode = metadata.apiAccessMode();
+        if (mode == ApiAccessMode.PERSONAL) {
+            if (!isAuthenticated(securityContext)) {
+                Log.infof("%s table=%s uuid=%s: anonymous on personal resource -> 401", operation, table, uuid);
+                return Response.status(Response.Status.UNAUTHORIZED).build();
+            }
+            if (!hasApiWriteRole()) {
+                Log.infof("%s table=%s uuid=%s: caller has no data API write role -> 403", operation, table, uuid);
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+            if (metadata.username_field == null || metadata.username_field.isBlank()) {
+                Log.warnf("%s table=%s: personal resource has no username_field -> 403", operation, table);
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
+            return null;
+        }
+        if (mode == ApiAccessMode.CREATE_ONLY && "post".equals(operation)) {
+            return null;
+        }
+        if (mode == ApiAccessMode.ADMIN_ONLY) {
+            Log.infof("%s table=%s uuid=%s: admin-only resource denied -> %s",
+                    operation, table, uuid, isAuthenticated(securityContext) ? 403 : 401);
+            return Response.status(isAuthenticated(securityContext)
+                    ? Response.Status.FORBIDDEN : Response.Status.UNAUTHORIZED).build();
+        }
+        Log.infof("%s table=%s uuid=%s: %s resource is read-only -> 403", operation, table, uuid, mode.value());
+        return Response.status(Response.Status.FORBIDDEN).build();
+    }
+
+    private boolean hasApiWriteRole() {
+        return securityContext != null && (securityContext.isUserInRole("Admin")
+                || securityContext.isUserInRole("admin")
+                || securityContext.isUserInRole("Manager")
+                || securityContext.isUserInRole("manager")
+                || securityContext.isUserInRole("User")
+                || securityContext.isUserInRole("user"));
     }
 
     /** Virtual fields (button) have no column: a value sent for them (an admin form control) is dropped. */
@@ -201,12 +255,16 @@ public class ApiWriteServiceRs {
             Log.infof("delete table=%s uuid=%s: no metadata -> 404", table, uuid);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
+        Response accessDenied = requireWriteAccess(metadata, table, "delete", uuid);
+        if (accessDenied != null) {
+            return accessDenied;
+        }
         Response notAllowed = requireWriteRole(metadata, table, "delete", uuid);
         if (notAllowed != null) {
             return notAllowed;
         }
         String key = metadata.table_key;
-        if (metadata.api_protected) {
+        if (metadata.apiAccessMode() == ApiAccessMode.PERSONAL) {
             if (!isAdminOrManager(securityContext)) {
                 if (!isAuthenticated(securityContext)) {
                     Log.infof("delete table=%s uuid=%s: anonymous on protected table -> 401", table, uuid);

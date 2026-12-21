@@ -1,18 +1,28 @@
 package io.snello.model.pojo;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
+import io.snello.model.ApiAccessMode;
 
 /**
- * Row-level security settings of a readable resource: a metadata entity or a named SelectQuery.
+ * Access settings of a readable resource: a metadata entity or a named SelectQuery.
  *
- * @param apiProtected  anonymous callers are rejected (401) and non-admin callers are row-filtered
- * @param usernameField column holding the owner username; bound to the JWT username for non-admin callers
+ * @param apiAccessMode access policy applied to the resource
+ * @param usernameField column holding the owner username for personal resources
+ * @param legacyProtected preserves the legacy SelectQuery rule when no owner column was configured
  */
 @RegisterForReflection
-public record RowProtection(boolean apiProtected, String usernameField) {
+public record RowProtection(ApiAccessMode apiAccessMode, String usernameField, boolean legacyProtected) {
 
-    /** Row filtering is active only when the resource is protected and names its owner column. */
+    public RowProtection(ApiAccessMode apiAccessMode, String usernameField) {
+        this(apiAccessMode, usernameField, false);
+    }
+
+    public RowProtection(boolean apiProtected, String usernameField) {
+        this(apiProtected ? ApiAccessMode.PERSONAL : ApiAccessMode.PUBLIC, usernameField, apiProtected);
+    }
+
+    /** Row filtering is active only when the resource is personal and names its owner column. */
     public boolean rowLevelSecured() {
-        return apiProtected && usernameField != null && !usernameField.isBlank();
+        return apiAccessMode == ApiAccessMode.PERSONAL && usernameField != null && !usernameField.isBlank();
     }
 }

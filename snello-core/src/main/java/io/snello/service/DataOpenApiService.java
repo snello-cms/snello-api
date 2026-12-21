@@ -4,6 +4,7 @@ import io.quarkus.logging.Log;
 import io.snello.management.SnelloPlane;
 import io.snello.model.FieldDefinition;
 import io.snello.model.Metadata;
+import io.snello.model.ApiAccessMode;
 import io.snello.model.enums.KeyType;
 import io.snello.model.enums.WidgetType;
 import io.snello.util.FieldDefinitionUtils;
@@ -29,9 +30,7 @@ import java.util.TreeMap;
  * (a {@code field_ne} key is read as a column name and refused), so it is not offered. The static {@code /openapi} only knows the
  * generic {@code /api/{table}}; this one is what an API consumer (or a client generator) needs.
  * <p>
- * Security follows the server rules: reads are public unless the table is {@code api_protected} (then a bearer token,
- * and with {@code username_field} a plain user sees only their own rows); writes need one of the roles of
- * {@code role-policy1} (Admin / Manager / User by default). Writes are listed only on the control plane.
+ * Security follows the server rules in {@code metadatas.api_access}; writes are listed only on the control plane.
  */
 @ApplicationScoped
 public class DataOpenApiService {
@@ -111,8 +110,8 @@ public class DataOpenApiService {
         List<Object> tags = new ArrayList<>();
         for (Metadata m : selected) {
             List<FieldDefinition> fields = fields(m.table_name);
-            Log.debugf("data openapi: table %s key=%s(%s) protected=%s fields=%d", m.table_name, m.table_key,
-                    m.table_key_type, m.api_protected, fields.size());
+            Log.debugf("data openapi: table %s key=%s(%s) api_access=%s fields=%d", m.table_name, m.table_key,
+                    m.table_key_type, m.apiAccessMode(), fields.size());
             tags.add(map("name", m.table_name, "description", tableDescription(m)));
             schemas.put(schemaName(m.table_name), rowSchema(m, fields, all));
             addPaths(paths, m, fields, all);
@@ -164,22 +163,24 @@ public class DataOpenApiService {
         if (controlPlane) {
             Map<String, Object> create = operation(t, "create" + pascal(t), "Create " + t, writeNote(m));
             create.put("requestBody", map("required", true, "content", json(rowRef)));
-            create.put("responses", writeResponses(map("200", map("description", "The created row (with its key)", "content", json(rowRef)))));
-            secureWrite(create);
+            create.put("responses", writeResponses(
+                    map("200", map("description", "The created row (with its key)", "content", json(rowRef))),
+                    m.apiAccessMode() == ApiAccessMode.CREATE_ONLY));
+            secureWrite(create, m, "post");
             collection.put("post", create);
 
             Map<String, Object> update = operation(t, "update" + pascal(t), "Update " + t,
                     "Send the fields to change. " + writeNote(m));
             update.put("parameters", List.of(keyParam));
             update.put("requestBody", map("required", true, "content", json(rowRef)));
-            update.put("responses", writeResponses(map("200", map("description", "The updated row", "content", json(rowRef)))));
-            secureWrite(update);
+            update.put("responses", writeResponses(map("200", map("description", "The updated row", "content", json(rowRef))), false));
+            secureWrite(update, m, "put");
             item.put("put", update);
 
             Map<String, Object> delete = operation(t, "delete" + pascal(t), "Delete " + t, writeNote(m));
             delete.put("parameters", List.of(keyParam));
-            delete.put("responses", writeResponses(map("200", map("description", "Deleted"))));
-            secureWrite(delete);
+            delete.put("responses", writeResponses(map("200", map("description", "Deleted")), false));
+            secureWrite(delete, m, "delete");
             item.put("delete", delete);
         }
         paths.put("/api/" + t, collection);
@@ -534,48 +535,70 @@ public class DataOpenApiService {
     }
 
     private void secureRead(Map<String, Object> op, Metadata m) {
-        if (!m.api_protected) {
-            return; // public read: no security requirement
+        ApiAccessMode mode = m.apiAccessMode();
+        if (mode == ApiAccessMode.PUBLIC) {
+            return;
         }
         op.put("security", securityRequirement());
         @SuppressWarnings("unchecked")
         Map<String, Object> responses = (Map<String, Object>) op.get("responses");
-        responses.put("401", map("description", "Login required (api protected table)"));
-        if (hasOwner(m)) {
-            responses.put("403", map("description", "Row of another user"));
+        if (mode == ApiAccessMode.PERSONAL || mode == ApiAccessMode.ADMIN_ONLY) {
+            responses.put("401", map("description", "Login required"));
+        }
+        if (mode == ApiAccessMode.PERSONAL && hasOwner(m)) {
+            responses.put("403", map("description", "Row belongs to another user"));
+        } else if (mode == ApiAccessMode.ADMIN_ONLY || mode == ApiAccessMode.CREATE_ONLY) {
+            responses.put("403", map("description", "Admin or Manager role required"));
+            if (mode == ApiAccessMode.CREATE_ONLY) {
+                responses.put("404", map("description", "Public callers cannot read create-only resources"));
+            }
         }
     }
 
-    private void secureWrite(Map<String, Object> op) {
+    private void secureWrite(Map<String, Object> op, Metadata metadata, String operation) {
+        if (metadata.apiAccessMode() == ApiAccessMode.CREATE_ONLY && "post".equals(operation)) {
+            return;
+        }
         op.put("security", securityRequirement());
     }
 
-    private static Map<String, Object> writeResponses(Map<String, Object> ok) {
+    private static Map<String, Object> writeResponses(Map<String, Object> ok, boolean anonymousAllowed) {
         Map<String, Object> r = new LinkedHashMap<>(ok);
         r.put("400", map("description", "Invalid row (validation)"));
-        r.put("401", map("description", "Login required"));
+        if (!anonymousAllowed) {
+            r.put("401", map("description", "Login required"));
+        }
         r.put("403", map("description", "Role not allowed, or row of another user"));
         r.put("404", map("description", "Unknown table or key"));
         return r;
     }
 
     private String readNote(Metadata m) {
-        if (!m.api_protected) {
-            return " Public: no login needed.";
-        }
-        return hasOwner(m)
-                ? " Login required. A user with only the User role sees just their own rows (`" + m.username_field
-                + "` = their username); Admin and Manager see all."
-                : " Login required.";
+        return switch (m.apiAccessMode()) {
+            case PUBLIC -> " Public read; writes are reserved to Admin/Manager.";
+            case PERSONAL -> " Login required. Non-admin users see only rows where `" + m.username_field
+                    + "` equals their JWT principal; Admin and Manager see all.";
+            case CREATE_ONLY -> " Public callers cannot read this resource; Admin and Manager can read it.";
+            case ADMIN_ONLY -> " Admin and Manager only.";
+        };
     }
 
     private String writeNote(Metadata m) {
-        // a table's own write_roles (e.g. a catalog only the staff changes) narrow the global write roles
+        if (m.apiAccessMode() == ApiAccessMode.CREATE_ONLY) {
+            return "Public POST is allowed without a token to support public forms. Public callers cannot read, update or delete; Admin and Manager have full access.";
+        }
+        if (m.apiAccessMode() == ApiAccessMode.PUBLIC) {
+            return "Public callers cannot write. Admin and Manager have full access.";
+        }
+        if (m.apiAccessMode() == ApiAccessMode.ADMIN_ONLY) {
+            return "Admin and Manager only.";
+        }
         String roles = m.write_roles != null && !m.write_roles.isBlank()
                 ? String.join(", ", Arrays.stream(m.write_roles.split(",")).map(String::trim).filter(r -> !r.isEmpty()).toList())
                 : String.join(", ", roles());
-        String own = m.api_protected && hasOwner(m)
-                ? " A user without Admin / Manager writes only their own rows: `" + m.username_field + "` is set to their username."
+        String own = hasOwner(m)
+                ? " Non-admin users can read and write only rows where `" + m.username_field
+                + "` matches their JWT principal; the API sets this field on create."
                 : "";
         return "Login required, role: " + roles + "." + own;
     }

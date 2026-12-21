@@ -31,8 +31,9 @@ In code, the flat model is [`Metadata`](../snello-core/src/main/java/io/snello/m
 - `icon`: icon associated with the resource
 - `already_exist`: true if the table already exists and is not created by SNELLO
 - `created`: true if the table was created by the system
-- `api_protected`: enables API protection for the resource
-- `username_field`: user ownership/authorization field
+- `api_access`: generic data API access mode: `public`, `personal`, `create_only`, or `admin_only`
+- `username_field`: owner column for `personal` metadata; its value is matched to the JWT principal
+- `api_protected`: legacy compatibility flag, equivalent to `api_access=personal` when `api_access` is unset
 - `ai_profile`: JSON profile (description, synonyms, `tool_visible`, …)
 - `fields`: linked `FieldDefinition` list
 - `conditions`: linked condition list
@@ -48,37 +49,18 @@ In code, the flat model is [`Metadata`](../snello-core/src/main/java/io/snello/m
 
 Slug sizing is shared across PostgreSQL, H2, MySQL, and SQL Server (`ColumnSpecs.resolveKeyVarcharLength` / `SlugKeySizes` on 5.1.x). See also [Drafts](drafts.md), [Introspect](introspect.md) for existing tables (`already_exist`), and [Databases](databases.md) for `SNELLO_DB_KIND`.
 
-## Ownership Protection: `api_protected` and `username_field`
+## Public data API access modes
 
-When `api_protected=true`, access to resource data is owner-aware.
+`api_access` controls the generic data API (`/api/{table}`), independently of the configuration API:
 
-- `username_field` is the column/property used to store the owner username.
-- The owner value is taken from the token principal (`securityContext.getUserPrincipal().getName()`).
-- For non-admin and non-manager users, this principal drives data visibility and write ownership.
+| `api_access` | Anonymous / regular users | Admin / Manager |
+|---|---|---|
+| `public` | Read only | Full access |
+| `personal` | Read, create, update and delete only rows owned by their JWT principal | Full access |
+| `create_only` | Create rows with `POST` only; no token is required. Reads, updates and deletes are denied. Use for public forms. | Full access |
+| `admin_only` | No read or write access | Full access |
 
-Behavior implemented in API resource layer (`ApiServiceRs`):
-
-1. `POST /api/{table}`
-- For protected metadata, the server sets `username_field` to the authenticated principal.
-- This guarantees that the stored owner matches the token identity, even if the JSON payload contains a different value.
-
-2. `PUT /api/{table}/{uuid}`
-- For protected metadata, the server again forces `username_field` to the authenticated principal for non-admin/manager users.
-
-3. `GET /api/{table}`
-- For protected metadata, non-admin/manager users are filtered by owner (`username_field = principal`).
-
-4. `GET /api/{table}/{uuid}` and `DELETE /api/{table}/{uuid}`
-- For protected metadata, non-admin/manager users can fetch/delete only records where owner equals principal.
-
-5. Admin/Manager roles
-- Admin/Manager users are not constrained by owner filtering in these flows.
-
-Practical rule:
-
-- For protected metadata, each record owner must match the token principal.
-- If a client sends a different owner in JSON, the API normalizes it to the principal for non-admin/manager users.
-- Therefore, clients should send `username_field` consistent with token identity to keep payloads explicit and aligned with persisted data.
+For `personal`, `username_field` names the row column containing the owner. The API sets it to the authenticated principal on create and update, filters list results by it, and checks it before fetch, update or delete. A missing owner field is rejected for new/updated personal metadata. `api_protected` remains supported for old metadata: when `api_access` is unset, `true` maps to `personal` and `false` maps to `public`.
 
 ### Protected Metadata Example
 
@@ -89,6 +71,7 @@ Example metadata configuration for an owner-protected resource:
   "table_name": "user_actions",
   "table_key": "uuid",
   "description": "Track user interactions",
+  "api_access": "personal",
   "api_protected": true,
   "username_field": "action_username",
   "select_fields": "uuid,action_username,action_name,data_table_name,data_table_key,creation_date",
@@ -106,7 +89,7 @@ Assume authenticated principal is `snello@snello.io`.
 | Non-admin/manager user, different value | `other.user@example.com` | `snello@snello.io` |
 | Admin/Manager user | `other.user@example.com` | not forced by owner filter in this layer |
 
-For non-admin/manager users, owner is enforced from the token principal in protected metadata flows.
+For non-admin/manager users, owner is enforced from the token principal in personal metadata flows.
 
 ## Endpoint API
 

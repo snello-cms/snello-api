@@ -48,6 +48,7 @@ public class Metadata {
 
     public boolean api_protected;
     public String username_field;
+    public String api_access;
 
     /**
      * Roles allowed to create, change and delete rows, comma separated (e.g. "Admin,Manager"). Empty = any
@@ -89,7 +90,11 @@ public class Metadata {
                 table_key, table_key_type, table_key_addition,
                 select_fields, order_by,
                 alias_table, alias_condition, creation_query,
-                api_protected, username_field);
+                api_protected, username_field, apiAccessMode().value());
+    }
+
+    public ApiAccessMode apiAccessMode() {
+        return ApiAccessMode.from(api_access, api_protected);
     }
 
     public EntityUiFacet uiFacet() {
@@ -125,6 +130,7 @@ public class Metadata {
             this.creation_query = query.creation_query();
             this.api_protected = query.api_protected();
             this.username_field = query.username_field();
+            this.api_access = query.api_access();
         }
         if (ui != null) {
             this.icon = ui.icon();
@@ -161,7 +167,8 @@ public class Metadata {
                         MapReads.str(map, "alias_condition"),
                         MapReads.str(map, "creation_query"),
                         MapReads.bool(map, "api_protected", false),
-                        MapReads.str(map, "username_field")),
+                        MapReads.str(map, "username_field"),
+                        MapReads.str(map, "api_access")),
                 new EntityUiFacet(
                         MapReads.str(map, "icon"),
                         MapReads.str(map, "tab_groups"),
@@ -199,6 +206,7 @@ public class Metadata {
         MapWrites.put(map, "tab_groups", tab_groups);
         MapWrites.put(map, "icon", icon);
         MapWrites.put(map, "username_field", username_field);
+        MapWrites.put(map, "api_access", apiAccessMode().value());
         MapWrites.put(map, "write_roles", write_roles);
         map.put("calendar_field", calendar_field);
         map.put("calendar_label", calendar_label);

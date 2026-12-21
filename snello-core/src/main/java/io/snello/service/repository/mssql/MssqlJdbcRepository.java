@@ -68,6 +68,9 @@ public class MssqlJdbcRepository implements JdbcRepository {
                         IF COL_LENGTH('metadatas', 'username_field') IS NULL \
                         ALTER TABLE metadatas ADD username_field nvarchar(255) NULL""",
                 """
+                        IF COL_LENGTH('metadatas', 'api_access') IS NULL \
+                        ALTER TABLE metadatas ADD api_access nvarchar(50) NULL""",
+                """
                         IF COL_LENGTH('selectqueries', 'api_protected') IS NULL \
                         ALTER TABLE selectqueries ADD api_protected bit NOT NULL \
                         CONSTRAINT DF_selectqueries_api_protected DEFAULT 0""",

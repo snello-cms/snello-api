@@ -8,6 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.snello.api.service.AbstractServiceRs;
 import io.snello.model.Metadata;
+import io.snello.model.ApiAccessMode;
 import io.snello.model.events.MetadataCreateUpdateEvent;
 import io.snello.model.events.MetadataDeleteEvent;
 import io.snello.model.pojo.JsonFormData;
@@ -66,6 +67,7 @@ public class MetadataServiceRs extends AbstractServiceRs {
             "tab_groups",
             "already_exist",
             "api_protected",
+            "api_access",
             "username_field",
             "calendar_enabled",
             "calendar_field",
@@ -197,14 +199,18 @@ public class MetadataServiceRs extends AbstractServiceRs {
 
     @Override
     protected void preUpdate(String id, Map<String, Object> object) throws Exception {
-        preUpdate(object);
         Map<String, Object> stored = getApiService().fetch(null, METADATAS, id, UUID);
+        preUpdateObject(object, stored);
         // table already created? then a renamed table_name needs the table renamed
         tableSchemaService.onMetadataUpdated(stored, object);
     }
 
     @Override
     protected void preUpdate(Map<String, Object> object) throws Exception {
+        preUpdateObject(object, null);
+    }
+
+    private void preUpdateObject(Map<String, Object> object, Map<String, Object> stored) throws Exception {
         if (object.get(TABLE_NAME) == null) {
             throw new Exception(MSG_TABLE_NAME_IS_EMPTY);
         }
@@ -212,6 +218,7 @@ public class MetadataServiceRs extends AbstractServiceRs {
             throw new Exception(MSG_TABLE_NAME_IS_EMPTY);
         }
         aiProfileValidator.prepareMetadataRow(object);
+        normalizeApiAccess(object, stored);
     }
 
     @Override
@@ -223,6 +230,37 @@ public class MetadataServiceRs extends AbstractServiceRs {
             throw new Exception(MSG_TABLE_NAME_IS_EMPTY);
         }
         aiProfileValidator.prepareMetadataRow(object);
+        normalizeApiAccess(object, null);
+    }
+
+    private static void normalizeApiAccess(Map<String, Object> object, Map<String, Object> stored) {
+        if (!object.containsKey("api_access") && !object.containsKey("api_protected")) {
+            return;
+        }
+        Object protectedValue = object.containsKey("api_protected")
+                ? object.get("api_protected") : stored == null ? null : stored.get("api_protected");
+        boolean legacyProtected = Boolean.TRUE.equals(protectedValue)
+                || "true".equalsIgnoreCase(String.valueOf(protectedValue));
+        ApiAccessMode mode;
+        try {
+            mode = ApiAccessMode.from(
+                    object.containsKey("api_access")
+                            ? object.get("api_access") == null ? null : object.get("api_access").toString()
+                            : stored == null || stored.get("api_access") == null
+                            ? null : stored.get("api_access").toString(),
+                    legacyProtected);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+        if (mode == ApiAccessMode.PERSONAL) {
+            Object ownerField = object.containsKey("username_field")
+                    ? object.get("username_field") : stored == null ? null : stored.get("username_field");
+            if (ownerField == null || ownerField.toString().isBlank()) {
+                throw new BadRequestException("personal api_access requires username_field");
+            }
+        }
+        object.put("api_access", mode.value());
+        object.put("api_protected", mode == ApiAccessMode.PERSONAL);
     }
 
     @GET

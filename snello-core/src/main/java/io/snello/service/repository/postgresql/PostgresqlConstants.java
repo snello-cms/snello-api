@@ -168,6 +168,7 @@ public class PostgresqlConstants {
                                                   "  order_by TEXT DEFAULT NULL,\n" +
                                                   "  metadata_group varchar(150) DEFAULT NULL,\n" +
                                                   "  tab_groups TEXT DEFAULT NULL,\n" +
+                                                  "  api_access varchar(50) DEFAULT NULL,\n" +
                                                   "  already_exist BOOLEAN NOT NULL DEFAULT FALSE,\n" +
                                                   "  api_protected BOOLEAN NOT NULL DEFAULT FALSE,\n" +
                                                   "  username_field varchar(255) DEFAULT NULL,\n" +

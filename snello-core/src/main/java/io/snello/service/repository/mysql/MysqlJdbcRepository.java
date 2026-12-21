@@ -51,6 +51,7 @@ public class MysqlJdbcRepository implements JdbcRepository {
                 // row-level security columns existed only in the PostgreSQL schema
                 "ALTER TABLE metadatas ADD COLUMN api_protected BOOLEAN NOT NULL DEFAULT FALSE",
                 "ALTER TABLE metadatas ADD COLUMN username_field varchar(255) DEFAULT NULL",
+                "ALTER TABLE metadatas ADD COLUMN api_access varchar(50) DEFAULT NULL",
                 // row-level security for select queries (same contract as metadatas)
                 "ALTER TABLE selectqueries ADD COLUMN api_protected BOOLEAN NOT NULL DEFAULT FALSE",
                 "ALTER TABLE selectqueries ADD COLUMN username_field varchar(255) DEFAULT NULL",

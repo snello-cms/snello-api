@@ -85,7 +85,8 @@ public class EntityModel {
                 MapReads.str(map, "alias_condition"),
                 MapReads.str(map, "creation_query"),
                 MapReads.bool(map, "api_protected", false),
-                MapReads.str(map, "username_field"));
+                MapReads.str(map, "username_field"),
+                MapReads.str(map, "api_access"));
         ui = new EntityUiFacet(
                 MapReads.str(map, "icon"),
                 MapReads.str(map, "tab_groups"),
@@ -114,6 +115,8 @@ public class EntityModel {
         MapWrites.put(map, "creation_query", query.creation_query());
         MapWrites.put(map, "order_by", query.order_by());
         MapWrites.put(map, "username_field", query.username_field());
+        MapWrites.put(map, "api_access", io.snello.model.ApiAccessMode
+                .from(query.api_access(), Boolean.TRUE.equals(query.api_protected())).value());
         MapWrites.putBool(map, "api_protected", query.api_protected());
 
         MapWrites.put(map, "icon", ui.icon());

@@ -16,7 +16,8 @@ public record EntityQueryFacet(
         String alias_condition,
         String creation_query,
         Boolean api_protected,
-        String username_field) {
+        String username_field,
+        String api_access) {
 
     public EntityQueryFacet {
         if (api_protected == null) {
@@ -24,8 +25,15 @@ public record EntityQueryFacet(
         }
     }
 
+    public EntityQueryFacet(String table_key, String table_key_type, String table_key_addition, String select_fields,
+                            String order_by, String alias_table, String alias_condition, String creation_query,
+                            Boolean api_protected, String username_field) {
+        this(table_key, table_key_type, table_key_addition, select_fields, order_by, alias_table, alias_condition,
+                creation_query, api_protected, username_field, null);
+    }
+
     public static EntityQueryFacet empty() {
-        return new EntityQueryFacet(null, null, null, null, null, null, null, null, false, null);
+        return new EntityQueryFacet(null, null, null, null, null, null, null, null, false, null, null);
     }
 
     public Builder builder() {
@@ -47,6 +55,7 @@ public record EntityQueryFacet(
         public String creation_query;
         public Boolean api_protected;
         public String username_field;
+        public String api_access;
 
         private Builder(EntityQueryFacet base) {
             this.table_key = base.table_key;
@@ -59,11 +68,12 @@ public record EntityQueryFacet(
             this.creation_query = base.creation_query;
             this.api_protected = base.api_protected;
             this.username_field = base.username_field;
+            this.api_access = base.api_access;
         }
 
         public EntityQueryFacet build() {
             return new EntityQueryFacet(table_key, table_key_type, table_key_addition, select_fields, order_by,
-                    alias_table, alias_condition, creation_query, api_protected, username_field);
+                    alias_table, alias_condition, creation_query, api_protected, username_field, api_access);
         }
     }
 }

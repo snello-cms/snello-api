@@ -63,7 +63,7 @@ public class EntityCatalog {
         }
         Optional<EntityQueryView> view = queryView(name);
         if (view.isPresent()) {
-            return Optional.of(new RowProtection(view.get().apiProtected(), view.get().usernameField()));
+            return Optional.of(new RowProtection(view.get().apiAccessMode(), view.get().usernameField()));
         }
         SelectQuery selectQuery = metadataService.selectqueryMap().get(name);
         if (selectQuery == null) {

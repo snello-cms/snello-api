@@ -115,6 +115,7 @@ public class MssqlConstants {
             "  [order_by] nvarchar(max) NULL,\n" +
             "  [metadata_group] nvarchar(150) NULL,\n" +
             "  [tab_groups] nvarchar(max) NULL,\n" +
+            "  [api_access] nvarchar(50) NULL,\n" +
             "  [already_exist] bit NOT NULL DEFAULT 0,\n" +
             "  [calendar_enabled] bit NOT NULL DEFAULT 0,\n" +
             "  [calendar_field] nvarchar(255) NULL,\n" +

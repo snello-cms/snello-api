@@ -99,6 +99,7 @@ public class MysqlConstants {
             "  `order_by` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n" +
             "  `metadata_group` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n" +
             "  `tab_groups` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n" +
+            "  `api_access` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n" +
             "  `already_exist` BOOLEAN NOT NULL DEFAULT FALSE,\n" +
             "  `calendar_enabled` BOOLEAN NOT NULL DEFAULT FALSE,\n" +
             "  `calendar_field` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,\n" +

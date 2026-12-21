@@ -99,6 +99,7 @@ public class H2Constants {
                         "  order_by varchar(1000000) DEFAULT NULL,\n" +
                         "  metadata_group varchar(150) DEFAULT NULL,\n" +
                         "  tab_groups varchar(1000000) DEFAULT NULL,\n" +
+                        "  api_access varchar(50) DEFAULT NULL,\n" +
                         "  already_exist BOOLEAN NOT NULL DEFAULT FALSE,\n" +
                         "  calendar_enabled BOOLEAN NOT NULL DEFAULT FALSE,\n" +
                         "  calendar_field varchar(255) DEFAULT NULL,\n" +

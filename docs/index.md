@@ -1,6 +1,6 @@
 # Snello API Docs
 
-Functional and technical documentation for Snello **6.x** (`6.0.0-RC5`).
+Functional and technical documentation for Snello **6.x** (`6.0.0-RC6`).
 
 [Email tracking, manual resend and bounce processing](mail-tracking.md)
 

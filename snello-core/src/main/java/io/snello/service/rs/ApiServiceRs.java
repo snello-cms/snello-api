@@ -5,6 +5,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread;
 import io.snello.management.SnelloPlane;
 import io.snello.model.pojo.EntityQueryView;
 import io.snello.model.pojo.RowProtection;
+import io.snello.model.ApiAccessMode;
 import io.snello.service.ApiService;
 import io.snello.service.EntityCatalog;
 import io.snello.util.SqlSafety;
@@ -28,7 +29,7 @@ import static jakarta.ws.rs.core.Response.ok;
  * Read side of the generic data API ({@code GET /api/{table}...}). Shipped by both planes.
  * Writes live in {@link ApiWriteServiceRs} (control plane only).
  * <p>
- * Row-level security ({@code api_protected} + {@code username_field}) is applied to the <em>target</em> table
+ * Metadata access policy ({@code api_access} + {@code username_field}) is applied to the <em>target</em> table
  * of every branch, including the sub-path variants of {@link #get}.
  * On the query plane only declared resources (metadata entities / select queries) are served, so system
  * tables ({@code metadatas}, {@code actions}, ...) are never reachable through the generic API.
@@ -176,16 +177,23 @@ public class ApiServiceRs {
     }
 
     private Response fetchGuarded(EntityQueryView view, String id, String key) throws Exception {
-        if (view.apiProtected() && !isAuthenticated(securityContext)) {
-            Log.infof("fetch table=%s id=%s: anonymous on protected table -> 401", view.tableName(), id);
-            return Response.status(Response.Status.UNAUTHORIZED).build();
+        Response denied = rowFilter(
+                new RowProtection(view.apiAccessMode(), view.usernameField()),
+                view.tableName(),
+                new MultivaluedHashMap<>(),
+                securityContext);
+        if (denied != null) {
+            return denied;
         }
         Map<String, Object> row = apiService.fetch(uriInfo.getQueryParameters(), view.tableName(), id, key);
         if (row == null) {
             Log.infof("fetch table=%s id=%s key=%s: not found", view.tableName(), id, key);
             return Response.status(Response.Status.NOT_FOUND).build();
         }
-        if (view.rowLevelSecured() && !isAdminOrManager(securityContext)) {
+        if (view.apiAccessMode() == ApiAccessMode.PERSONAL && !isAdminOrManager(securityContext)) {
+            if (view.usernameField() == null || view.usernameField().isBlank()) {
+                return Response.status(Response.Status.FORBIDDEN).build();
+            }
             Object owner = row.get(view.usernameField());
             String user = username(securityContext);
             if (!Objects.equals(owner, user)) {

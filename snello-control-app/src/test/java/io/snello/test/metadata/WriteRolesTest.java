@@ -17,8 +17,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 /**
- * metadatas.write_roles: a table readable by everyone (not api_protected) whose rows only some roles may create,
- * change or delete, e.g. a price list only the staff edits. Empty write_roles keeps the old rule (any user).
+ * metadatas.write_roles: a personal table whose rows only some roles may create, change or delete, e.g. a price list
+ * only the staff edits. Empty write_roles keeps the old rule (any authenticated user).
  */
 @QuarkusTest
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -35,12 +35,14 @@ class WriteRolesTest {
         cleanup();
         String meta = metadata(TABLE, "Admin,Manager");
         field(meta, TABLE, Map.of("name", "name", "label", "Name", "type", "input", "input_type", "text", "view_index", 1));
+        field(meta, TABLE, Map.of("name", "owner", "label", "Owner", "type", "input", "input_type", "text", "view_index", 2));
         given().when().post("/api/metadatas/{uuid}/create", meta).then().statusCode(200);
         String open = metadata(OPEN, null);
         field(open, OPEN, Map.of("name", "name", "label", "Name", "type", "input", "input_type", "text", "view_index", 1));
+        field(open, OPEN, Map.of("name", "owner", "label", "Owner", "type", "input", "input_type", "text", "view_index", 2));
         given().when().post("/api/metadatas/{uuid}/create", open).then().statusCode(200);
 
-        rowId = given().contentType(ContentType.JSON).body(Map.of("name", "daily")).when().post("/api/" + TABLE)
+        rowId = given().contentType(ContentType.JSON).body(Map.of("name", "daily", "owner", "mario")).when().post("/api/" + TABLE)
                 .then().statusCode(200).extract().jsonPath().getString("uuid");
         given().contentType(ContentType.JSON).body(Map.of("name", "daily+")).when().put("/api/" + TABLE + "/" + rowId)
                 .then().statusCode(200);
@@ -96,7 +98,9 @@ class WriteRolesTest {
         m.put("table_key", "uuid");
         m.put("table_key_type", "uuid");
         m.put("description", "write roles test");
-        m.put("api_protected", false);
+        m.put("api_protected", true);
+        m.put("api_access", "personal");
+        m.put("username_field", "owner");
         m.put("already_exist", false);
         m.put("created", false);
         if (writeRoles != null) {

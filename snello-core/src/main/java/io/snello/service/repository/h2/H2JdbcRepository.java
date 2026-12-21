@@ -50,6 +50,7 @@ public class H2JdbcRepository implements JdbcRepository {
                 // row-level security columns existed only in the PostgreSQL schema
                 "ALTER TABLE metadatas ADD COLUMN IF NOT EXISTS api_protected BOOLEAN DEFAULT FALSE NOT NULL",
                 "ALTER TABLE metadatas ADD COLUMN IF NOT EXISTS username_field VARCHAR(255) DEFAULT NULL",
+                "ALTER TABLE metadatas ADD COLUMN IF NOT EXISTS api_access VARCHAR(50) DEFAULT NULL",
                 // row-level security for select queries (same contract as metadatas)
                 "ALTER TABLE selectqueries ADD COLUMN IF NOT EXISTS api_protected BOOLEAN DEFAULT FALSE NOT NULL",
                 "ALTER TABLE selectqueries ADD COLUMN IF NOT EXISTS username_field VARCHAR(255) DEFAULT NULL",
