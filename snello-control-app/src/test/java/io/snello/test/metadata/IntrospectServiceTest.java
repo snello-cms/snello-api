@@ -240,6 +240,7 @@ class IntrospectServiceTest {
         assertEquals(true, meta.get("already_exist"));
         assertEquals("uuid", meta.get("table_key"));
         assertEquals("uuid", meta.get("table_key_type"));
+        assertEquals("public", meta.get("api_access"));
         assertEquals("data", meta.get("metadata_group"));
 
         Map<String, Map<String, Object>> fields = new HashMap<>();

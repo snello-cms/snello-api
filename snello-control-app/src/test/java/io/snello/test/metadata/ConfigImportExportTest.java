@@ -39,7 +39,7 @@ class ConfigImportExportTest {
         clean();
         metadataUuid = given().contentType(ContentType.JSON)
                 .body(Map.of("table_name", TABLE, "table_key", "uuid", "table_key_type", "uuid",
-                        "description", "config transfer", "api_protected", false, "already_exist", false,
+                        "description", "config transfer", "api_access", "public", "already_exist", false,
                         "created", false))
                 .post("/api/metadatas").then().statusCode(200).extract().path("uuid");
 

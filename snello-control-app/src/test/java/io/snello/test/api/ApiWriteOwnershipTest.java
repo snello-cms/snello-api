@@ -41,7 +41,8 @@ class ApiWriteOwnershipTest {
 
     private void assumeLoversSeed() throws Exception {
         Metadata lovers = metadataService.metadataMap().get("lovers");
-        Assumptions.assumeTrue(lovers != null && lovers.api_protected && "username".equals(lovers.username_field)
+        Assumptions.assumeTrue(lovers != null && "personal".equals(lovers.api_access)
+                        && "username".equals(lovers.username_field)
                 && "slug".equals(lovers.table_key_type) && "username".equals(lovers.table_key_addition),
                 "seed has no protected, username-slugged lovers metadata");
     }

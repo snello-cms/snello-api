@@ -1,6 +1,6 @@
 # Snello API Docs
 
-Functional and technical documentation for Snello **6.x** (`6.0.0-RC6`).
+Functional and technical documentation for Snello **6.x** (`6.0.0-RC7`).
 
 [Email tracking, manual resend and bounce processing](mail-tracking.md)
 
@@ -22,7 +22,7 @@ Architecture:
 ### Modeling
 
 - [Metadata](metadata.md)
-- [Metadata: Ownership Protection](metadata.md#ownership-protection-api_protected-and-username_field)
+- [Metadata: API access modes](metadata.md#public-data-api-access-modes)
 - [Metadata: Table key types](metadata.md#table-key-types)
 - [Field Definitions](field-definitions.md)
 - [Entity drafts](drafts.md) — `/api/drafts/validate|apply`

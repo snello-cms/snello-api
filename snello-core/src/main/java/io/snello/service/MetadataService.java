@@ -64,7 +64,7 @@ public class MetadataService {
 
     /** Query-facet columns of {@code metadatas}: everything {@link io.snello.model.pojo.EntityQueryView} needs. */
     public static final String QUERY_METADATA_COLUMNS = "uuid, table_name, table_key, table_key_type, table_key_addition, "
-            + "select_fields, order_by, alias_table, alias_condition, api_protected, username_field, api_access";
+            + "select_fields, order_by, alias_table, alias_condition, username_field, api_access";
 
     /** Query-facet columns of {@code fielddefinitions}: everything {@link io.snello.model.pojo.FieldQueryView} needs. */
     public static final String QUERY_FIELD_COLUMNS = "uuid, metadata_uuid, metadata_name, name, sql_type, default_value, "

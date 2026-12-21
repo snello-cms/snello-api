@@ -473,6 +473,7 @@ public class IntrospectService {
         query.table_key_type = key.keyType();
         query.table_key_addition = key.addition();
         query.order_by = orderBy;
+        query.api_access = "public";
         entity.query = query.build();
         entity.ai = EntityAiFacet.ofDescription("Introspected from table " + table);
         entity.ui = EntityUiFacet.empty();

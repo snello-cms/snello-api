@@ -26,7 +26,7 @@ class ProgramsMetadataCreationTest {
                 "table_key", "uuid",
                 "table_key_type", "uuid",
                 "description", "Programs metadata for integration test",
-                "api_protected", false,
+                "api_access", "public",
                 "already_exist", false,
                 "created", false
         );
@@ -105,6 +105,15 @@ class ProgramsMetadataCreationTest {
         assertEquals("user_owner", createdUserOwnerField.get("name"));
         assertEquals("programs", createdUserOwnerField.get("metadata_name"));
         assertEquals("input", createdUserOwnerField.get("type"));
+    }
+
+    @Test
+    void legacyApiProtectedWithoutAccessModeIsRejected() {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("table_name", "legacy_mode_" + System.nanoTime(), "table_key", "uuid",
+                        "table_key_type", "uuid", "api_protected", false))
+                .when().post("/api/metadatas")
+                .then().statusCode(400);
     }
 
     private void cleanupExistingProgramsMetadata() {

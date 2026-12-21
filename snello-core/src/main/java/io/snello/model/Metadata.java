@@ -52,7 +52,7 @@ public class Metadata {
 
     /**
      * Roles allowed to create, change and delete rows, comma separated (e.g. "Admin,Manager"). Empty = any
-     * authenticated user (the behaviour before this setting). Reads are not affected: see api_protected.
+     * authenticated user. Reads are governed by {@code api_access}.
      */
     public String write_roles;
 
@@ -94,7 +94,7 @@ public class Metadata {
     }
 
     public ApiAccessMode apiAccessMode() {
-        return ApiAccessMode.from(api_access, api_protected);
+        return ApiAccessMode.from(api_access);
     }
 
     public EntityUiFacet uiFacet() {

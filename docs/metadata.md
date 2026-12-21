@@ -33,7 +33,6 @@ In code, the flat model is [`Metadata`](../snello-core/src/main/java/io/snello/m
 - `created`: true if the table was created by the system
 - `api_access`: generic data API access mode: `public`, `personal`, `create_only`, or `admin_only`
 - `username_field`: owner column for `personal` metadata; its value is matched to the JWT principal
-- `api_protected`: legacy compatibility flag, equivalent to `api_access=personal` when `api_access` is unset
 - `ai_profile`: JSON profile (description, synonyms, `tool_visible`, …)
 - `fields`: linked `FieldDefinition` list
 - `conditions`: linked condition list
@@ -60,7 +59,51 @@ Slug sizing is shared across PostgreSQL, H2, MySQL, and SQL Server (`ColumnSpecs
 | `create_only` | Create rows with `POST` only; no token is required. Reads, updates and deletes are denied. Use for public forms. | Full access |
 | `admin_only` | No read or write access | Full access |
 
-For `personal`, `username_field` names the row column containing the owner. The API sets it to the authenticated principal on create and update, filters list results by it, and checks it before fetch, update or delete. A missing owner field is rejected for new/updated personal metadata. `api_protected` remains supported for old metadata: when `api_access` is unset, `true` maps to `personal` and `false` maps to `public`.
+For `personal`, `username_field` names the row column containing the owner. The API sets it to the authenticated principal on create and update, filters list results by it, and checks it before fetch, update or delete. A missing owner field is rejected for new/updated personal metadata.
+
+`api_access` is required when creating, updating, or importing metadata. The old `api_protected` flag is not used as a fallback; its database column remains only as the source for this one-time manual migration. Legacy metadata export files must also be updated to include `api_access` before import. Run the SQL before starting a version that requires `api_access`. If upgrading directly from a version that has not added the column, add it with the dialect-specific statement below first. The update maps old protected rows to `personal` and unprotected rows to `public`; review rows without an owner field and assign the intended mode before deployment.
+
+```sql
+-- PostgreSQL
+ALTER TABLE metadatas ADD COLUMN IF NOT EXISTS api_access varchar(50);
+UPDATE metadatas
+SET api_access = CASE WHEN api_protected THEN 'personal' ELSE 'public' END
+WHERE api_access IS NULL;
+```
+
+```sql
+-- MySQL (run ALTER only if the column does not already exist)
+ALTER TABLE metadatas ADD COLUMN api_access varchar(50) NULL;
+UPDATE metadatas
+SET api_access = CASE WHEN api_protected = TRUE THEN 'personal' ELSE 'public' END
+WHERE api_access IS NULL;
+```
+
+```sql
+-- SQL Server
+IF COL_LENGTH('metadatas', 'api_access') IS NULL
+    ALTER TABLE metadatas ADD api_access nvarchar(50) NULL;
+UPDATE metadatas
+SET api_access = CASE WHEN api_protected = 1 THEN 'personal' ELSE 'public' END
+WHERE api_access IS NULL;
+```
+
+```sql
+-- H2
+ALTER TABLE metadatas ADD COLUMN IF NOT EXISTS api_access varchar(50);
+UPDATE metadatas
+SET api_access = CASE WHEN api_protected = TRUE THEN 'personal' ELSE 'public' END
+WHERE api_access IS NULL;
+```
+
+Check for protected rows that still need an owner field:
+
+```sql
+SELECT table_name
+FROM metadatas
+WHERE api_access = 'personal'
+  AND (username_field IS NULL OR TRIM(username_field) = '');
+```
 
 ### Protected Metadata Example
 
@@ -72,7 +115,6 @@ Example metadata configuration for an owner-protected resource:
   "table_key": "uuid",
   "description": "Track user interactions",
   "api_access": "personal",
-  "api_protected": true,
   "username_field": "action_username",
   "select_fields": "uuid,action_username,action_name,data_table_name,data_table_key,creation_date",
   "search_fields": "action_username,data_table_name,data_table_key"
@@ -152,7 +194,7 @@ Admin CRUD on `/api/metadatas` remains flat (table columns). For row backup see 
     "table_key_type": "varchar(255)",
     "select_fields": "uuid,name",
     "order_by": "name asc",
-    "api_protected": false
+    "api_access": "public"
   },
   "ui": {
     "icon": "fa fa-tag",

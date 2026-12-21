@@ -44,7 +44,8 @@ class SqlFragmentInjectionTest {
     @TestSecurity(user = ALICE, roles = {"User"})
     void subqueriesInSelectFieldsAndSortAreRejected() throws Exception {
         Metadata lovers = metadataService.metadataMap().get("lovers");
-        Assumptions.assumeTrue(lovers != null && lovers.api_protected && "username".equals(lovers.username_field),
+        Assumptions.assumeTrue(lovers != null && "personal".equals(lovers.api_access)
+                        && "username".equals(lovers.username_field),
                 "seed has no protected lovers metadata");
         String a = seedLover(ALICE, "inj-alice-lover");
         String b = seedLover(BOB, BOB_SECRET);

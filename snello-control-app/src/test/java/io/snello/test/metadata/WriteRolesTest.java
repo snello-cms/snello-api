@@ -98,7 +98,6 @@ class WriteRolesTest {
         m.put("table_key", "uuid");
         m.put("table_key_type", "uuid");
         m.put("description", "write roles test");
-        m.put("api_protected", true);
         m.put("api_access", "personal");
         m.put("username_field", "owner");
         m.put("already_exist", false);

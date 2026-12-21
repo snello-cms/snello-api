@@ -43,7 +43,7 @@ class BackupDataZipTest {
         metadataPayload.put("table_key", "uuid");
         metadataPayload.put("table_key_type", "uuid");
         metadataPayload.put("description", "Backup data zip IT");
-        metadataPayload.put("api_protected", false);
+        metadataPayload.put("api_access", "public");
         metadataPayload.put("already_exist", false);
         metadataPayload.put("created", false);
 

@@ -69,7 +69,8 @@ class ConditionRowSecurityTest {
     @TestSecurity(user = ME, roles = {"User"})
     void matchingConditionKeepsTheOwnerFilter() throws Exception {
         Metadata lovers = metadataService.metadataMap().get("lovers");
-        Assumptions.assumeTrue(lovers != null && lovers.api_protected && "username".equals(lovers.username_field));
+        Assumptions.assumeTrue(lovers != null && "personal".equals(lovers.api_access)
+                && "username".equals(lovers.username_field));
         lover("cond-mine", ME, "Pisa");
         lover("cond-theirs", OTHER, "Pisa");
         // the OR inside the sub_query must not escape the owner predicate either

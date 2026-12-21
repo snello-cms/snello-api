@@ -48,7 +48,7 @@ class MetadataDataTransferTest {
         meta.put("table_key", "uuid");
         meta.put("table_key_type", "uuid");
         meta.put("description", "metadata + data transfer IT");
-        meta.put("api_protected", false);
+        meta.put("api_access", "public");
         meta.put("already_exist", false);
         meta.put("created", false);
         metadataUuid = given().contentType(ContentType.JSON).body(meta)

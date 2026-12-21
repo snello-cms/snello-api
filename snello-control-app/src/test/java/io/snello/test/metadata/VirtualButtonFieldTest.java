@@ -73,7 +73,7 @@ class VirtualButtonFieldTest {
         m.put("table_key", "uuid");
         m.put("table_key_type", "uuid");
         m.put("description", "virtual button test");
-        m.put("api_protected", false);
+        m.put("api_access", "public");
         m.put("already_exist", false);
         m.put("created", false);
         return given().contentType(ContentType.JSON).body(m).when().post("/api/metadatas").then().statusCode(200)

@@ -8,6 +8,7 @@ import io.snello.management.SnelloPlane;
 import io.snello.model.Condition;
 import io.snello.model.FieldDefinition;
 import io.snello.model.Metadata;
+import io.snello.model.ApiAccessMode;
 import io.snello.model.entity.EntityModel;
 import io.snello.model.entity.FieldModel;
 import io.snello.model.events.MetadataCreateUpdateEvent;
@@ -180,6 +181,15 @@ public class DraftService {
         if (query.table_key_type == null || query.table_key_type.isBlank()) {
             query.table_key_type = KeyType.UUID.dbValue();
         }
+        if (query.api_access == null || query.api_access.isBlank()) {
+            errors.add("query.api_access is required");
+        } else {
+            try {
+                ApiAccessMode.from(query.api_access);
+            } catch (IllegalArgumentException e) {
+                errors.add(e.getMessage());
+            }
+        }
         KeyType keyType = KeyType.from(query.table_key_type);
         if (keyType == null) {
             errors.add("query.table_key_type '" + query.table_key_type + "' must be one of " + KeyType.dbValues());
@@ -341,8 +351,9 @@ public class DraftService {
                 && (q.table_key_addition() == null || !names.contains(q.table_key_addition()))) {
             errors.add("slug key: query.table_key_addition must name the field the slug is built from");
         }
-        if (q.api_protected() && (q.username_field() == null || !names.contains(q.username_field()))) {
-            errors.add("api_protected: query.username_field must name the owner field");
+        if ("personal".equals(q.api_access())
+                && (q.username_field() == null || !names.contains(q.username_field()))) {
+            errors.add("personal api_access: query.username_field must name the owner field");
         }
     }
 

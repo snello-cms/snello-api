@@ -214,7 +214,7 @@ class DataOpenApiTest {
         m.put("table_key_type", "uuid");
         m.put("description", description);
         m.put("metadata_group", group);
-        m.put("api_protected", protectedApi);
+        m.put("api_access", protectedApi ? "personal" : "public");
         if (usernameField != null) {
             m.put("username_field", usernameField);
         }

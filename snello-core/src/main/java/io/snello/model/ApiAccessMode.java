@@ -19,9 +19,9 @@ public enum ApiAccessMode {
         return value;
     }
 
-    public static ApiAccessMode from(String value, boolean legacyProtected) {
+    public static ApiAccessMode from(String value) {
         if (value == null || value.isBlank()) {
-            return legacyProtected ? PERSONAL : PUBLIC;
+            throw new IllegalArgumentException("api_access is required");
         }
         String normalized = value.trim().toLowerCase(Locale.ROOT).replace('-', '_');
         for (ApiAccessMode mode : values()) {

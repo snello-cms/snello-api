@@ -69,6 +69,7 @@ class DraftServiceTest {
         DraftResult r = draftService.validate(draft("""
                 {"table_name":"draft_products_preview",
                  "ai":{"description":"Products sold in the shop","synonyms":["items"]},
+                 "query":{"api_access":"public"},
                  "fields":[{"name":"title","ai":{"description":"Product name","semantic_type":"text"},"query":{"searchable":true}},
                            {"name":"unit_price","ai":{"semantic_type":"money"}},
                            {"name":"stock","query":{"sql_type":"integer","searchable":true}},
@@ -102,11 +103,22 @@ class DraftServiceTest {
     }
 
     @Test
+    void draftRequiresApiAccessMode() throws Exception {
+        DraftResult r = draftService.validate(draft("""
+                {"table_name":"draft_without_access",
+                 "ai":{"description":"Draft without an access mode"},
+                 "fields":[{"name":"title","ai":{"semantic_type":"text","description":"Title"}}]}
+                """));
+        assertFalse(r.valid());
+        assertTrue(r.errors().contains("query.api_access is required"));
+    }
+
+    @Test
     void slugKeyDdlMatchesSourceFieldWidth() throws Exception {
         DraftResult r = draftService.validate(draft("""
                 {"table_name":"draft_slug_articles",
                  "ai":{"description":"Articles keyed by title slug"},
-                 "query":{"table_key":"uuid","table_key_type":"slug","table_key_addition":"title","api_protected":false},
+                 "query":{"table_key":"uuid","table_key_type":"slug","table_key_addition":"title","api_access":"public"},
                  "fields":[{"name":"title","ai":{"semantic_type":"text","description":"Title"}}]}
                 """));
         assertTrue(r.valid(), String.join("\n", r.errors()));
@@ -123,6 +135,7 @@ class DraftServiceTest {
         Map<String, Object> body = Map.of(
                 "table_name", table,
                 "ai", Map.of("description", "End-to-end draft test"),
+                "query", Map.of("api_access", "public"),
                 "fields", List.of(
                         Map.of("name", "title", "ai", Map.of("semantic_type", "text")),
                         Map.of("name", "qty", "ai", Map.of("semantic_type", "integer"))));

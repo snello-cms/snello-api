@@ -60,6 +60,7 @@ class MetadataAiProfileRestTest {
     void invalidAiProfileIsRejected() {
         given().contentType(ContentType.JSON)
                 .body(Map.of("table_name", "ai_invalid_" + System.nanoTime(), "table_key", "uuid",
+                        "table_key_type", "uuid", "api_access", "public",
                         "description", "x", "ai_profile", "{broken"))
                 .when().post("/api/metadatas")
                 .then().statusCode(400);
@@ -68,7 +69,7 @@ class MetadataAiProfileRestTest {
     private static String create(String tableName, Map<String, Object> aiProfile) {
         return given().contentType(ContentType.JSON)
                 .body(Map.of("table_name", tableName, "table_key", "uuid", "table_key_type", "uuid",
-                        "description", "AI profile test " + tableName, "ai_profile", aiProfile))
+                        "api_access", "public", "description", "AI profile test " + tableName, "ai_profile", aiProfile))
                 .when().post("/api/metadatas")
                 .then().statusCode(200)
                 .extract().jsonPath().getString("uuid");

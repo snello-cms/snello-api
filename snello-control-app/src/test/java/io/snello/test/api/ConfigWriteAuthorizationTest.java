@@ -51,6 +51,7 @@ class ConfigWriteAuthorizationTest {
         m.put("table_name", TABLE);
         m.put("table_key", "uuid");
         m.put("table_key_type", "uuid");
+        m.put("api_access", "public");
         m.put("created", true);
         jdbc.create("metadatas", "uuid", m);
         metadataService.invalidateMetadataCaches();

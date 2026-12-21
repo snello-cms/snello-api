@@ -70,7 +70,7 @@ Introduce package `io.snello.model.entity` (or `facet`) without immediately brea
 | `select_fields`, `order_by` | list defaults |
 | `alias_table`, `alias_condition` | physical redirect |
 | `creation_query` | DDL override |
-| `api_protected`, `username_field` | row-level filter (query-time) |
+| `api_access`, `username_field` | row-level filter (query-time) |
 
 ### UiFacet (Metadata)
 

@@ -77,7 +77,7 @@ class AllInOneDumpImportIT {
     @Test
     @Order(2)
     void importDumpExportIntoAllInOne() throws Exception {
-        byte[] json = Files.readAllBytes(fixturePath);
+        byte[] json = migratedFixture();
 
         @SuppressWarnings("unchecked")
         List<Map> imported =
@@ -100,7 +100,7 @@ class AllInOneDumpImportIT {
     @Test
     @Order(3)
     void reimportShouldConflict() throws Exception {
-        byte[] json = Files.readAllBytes(fixturePath);
+        byte[] json = migratedFixture();
         given()
                 .contentType(ContentType.JSON)
                 .body(json)
@@ -108,6 +108,20 @@ class AllInOneDumpImportIT {
                 .post("/api/metadatas/import")
                 .then()
                 .statusCode(409);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static byte[] migratedFixture() throws Exception {
+        Map<String, Object> payload = MAPPER.readValue(Files.readAllBytes(fixturePath), Map.class);
+        List<Map<String, Object>> metadatas = (List<Map<String, Object>>) payload.get("metadatas");
+        // The checked-in dump export predates api_access; migrate only this test fixture to the current import contract.
+        for (Map<String, Object> entry : metadatas) {
+            Map<String, Object> metadata = (Map<String, Object>) entry.get("metadata");
+            metadata.computeIfAbsent("api_access",
+                    key -> Boolean.TRUE.equals(metadata.get("api_protected")) ? "personal" : "public");
+            metadata.remove("api_protected");
+        }
+        return MAPPER.writeValueAsBytes(payload);
     }
 
     @Test

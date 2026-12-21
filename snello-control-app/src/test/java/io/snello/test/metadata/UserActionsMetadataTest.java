@@ -28,7 +28,7 @@ class UserActionsMetadataTest {
 
         assertNotNull(metadata);
         assertEquals(USER_ACTIONS, metadata.table_name);
-        assertTrue(metadata.api_protected);
+        assertEquals("personal", metadata.api_access);
         assertEquals("action_username", metadata.username_field);
         assertEquals(UUID, metadata.table_key);
     }

@@ -94,6 +94,7 @@ public class LinksServiceRs extends AbstractServiceRs {
         metadata.uuid = java.util.UUID.randomUUID().toString();
         metadata.table_key = UUID;
         metadata.table_key_type = UUID;
+        metadata.api_access = "public";
         metadata.created = true;
         apiService.create(METADATAS, metadata.toMap(), UUID);
 

@@ -115,8 +115,7 @@ public class EntityModel {
         MapWrites.put(map, "creation_query", query.creation_query());
         MapWrites.put(map, "order_by", query.order_by());
         MapWrites.put(map, "username_field", query.username_field());
-        MapWrites.put(map, "api_access", io.snello.model.ApiAccessMode
-                .from(query.api_access(), Boolean.TRUE.equals(query.api_protected())).value());
+        MapWrites.put(map, "api_access", query.api_access());
         MapWrites.putBool(map, "api_protected", query.api_protected());
 
         MapWrites.put(map, "icon", ui.icon());

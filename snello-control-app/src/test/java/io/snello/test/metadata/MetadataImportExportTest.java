@@ -36,7 +36,7 @@ class MetadataImportExportTest {
                 "table_key", "uuid",
                 "table_key_type", "uuid",
                 "description", "Test metadata for import/export",
-                "api_protected", false,
+                "api_access", "public",
                 "already_exist", false,
                 "created", false
         );
@@ -220,7 +220,7 @@ class MetadataImportExportTest {
                 "table_key", "uuid",
                 "table_key_type", "uuid",
                 "description", "Importato via test",
-                "api_protected", false,
+                "api_access", "public",
                 "already_exist", false,
                 "created", false
         );

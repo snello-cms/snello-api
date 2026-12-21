@@ -42,7 +42,7 @@
 #   mysql:  jdbc:mysql://db.example:3306/snello
 #   mssql:  jdbc:sqlserver://db.example:1433;databaseName=snello;encrypt=true;trustServerCertificate=false
 ###
-ARG SNELLO_ADMIN_IMAGE=snellocms/snello-admin:6.0.0-RC6
+ARG SNELLO_ADMIN_IMAGE=snellocms/snello-admin:6.0.0-RC7
 FROM ${SNELLO_ADMIN_IMAGE} AS snello-admin
 
 FROM registry.access.redhat.com/ubi10/openjdk-25-runtime:1.24

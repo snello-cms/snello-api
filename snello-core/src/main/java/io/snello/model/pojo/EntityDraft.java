@@ -23,7 +23,7 @@ import java.util.List;
  * @param table_name     entity / table name ({@code [a-z][a-z0-9_]*}, not reserved, not existing)
  * @param metadata_group optional taxonomy
  * @param query          optional: table_key (default {@code uuid}), table_key_type (default {@code uuid}),
- *                       table_key_addition (slug source), order_by, api_protected + username_field
+ *                       table_key_addition (slug source), order_by; api_access is required when applying a draft
  * @param ai             required {@code description}; summary, synonyms, tool_visible, examples
  * @param ui             optional: icon, tab_groups, search_fields (derived from searchable fields when absent)
  * @param fields         at least one field

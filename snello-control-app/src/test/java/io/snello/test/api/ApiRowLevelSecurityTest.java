@@ -96,10 +96,10 @@ class ApiRowLevelSecurityTest {
                 .statusCode(200)
                 .extract().jsonPath().getList("", Metadata.class);
         Metadata found = metadatas.stream()
-                .filter(m -> m.api_protected && m.username_field != null && !m.username_field.isBlank())
+                .filter(m -> "personal".equals(m.api_access) && m.username_field != null && !m.username_field.isBlank())
                 .findFirst()
                 .orElse(null);
-        Assumptions.assumeTrue(found != null, "seed has no api_protected metadata with username_field");
+        Assumptions.assumeTrue(found != null, "seed has no personal metadata with username_field");
         return found;
     }
 
@@ -202,7 +202,6 @@ class ApiRowLevelSecurityTest {
         metadata.put("table_key", "uuid");
         metadata.put("table_key_type", "uuid");
         metadata.put("api_access", mode);
-        metadata.put("api_protected", "personal".equals(mode));
         if ("personal".equals(mode)) {
             metadata.put("username_field", "owner");
         }

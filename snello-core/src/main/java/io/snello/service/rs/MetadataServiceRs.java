@@ -66,7 +66,6 @@ public class MetadataServiceRs extends AbstractServiceRs {
             "metadata_group",
             "tab_groups",
             "already_exist",
-            "api_protected",
             "api_access",
             "username_field",
             "calendar_enabled",
@@ -234,21 +233,13 @@ public class MetadataServiceRs extends AbstractServiceRs {
     }
 
     private static void normalizeApiAccess(Map<String, Object> object, Map<String, Object> stored) {
-        if (!object.containsKey("api_access") && !object.containsKey("api_protected")) {
-            return;
+        Object accessValue = object.get("api_access");
+        if (accessValue == null || accessValue.toString().isBlank()) {
+            throw new BadRequestException("api_access is required");
         }
-        Object protectedValue = object.containsKey("api_protected")
-                ? object.get("api_protected") : stored == null ? null : stored.get("api_protected");
-        boolean legacyProtected = Boolean.TRUE.equals(protectedValue)
-                || "true".equalsIgnoreCase(String.valueOf(protectedValue));
         ApiAccessMode mode;
         try {
-            mode = ApiAccessMode.from(
-                    object.containsKey("api_access")
-                            ? object.get("api_access") == null ? null : object.get("api_access").toString()
-                            : stored == null || stored.get("api_access") == null
-                            ? null : stored.get("api_access").toString(),
-                    legacyProtected);
+            mode = ApiAccessMode.from(accessValue.toString());
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e.getMessage());
         }
@@ -260,7 +251,7 @@ public class MetadataServiceRs extends AbstractServiceRs {
             }
         }
         object.put("api_access", mode.value());
-        object.put("api_protected", mode == ApiAccessMode.PERSONAL);
+        object.remove("api_protected");
     }
 
     @GET
@@ -505,6 +496,7 @@ public class MetadataServiceRs extends AbstractServiceRs {
             }
         }
         aiProfileValidator.prepareMetadataRow(filtered);
+        normalizeApiAccess(filtered, null);
         return filtered;
     }
 
