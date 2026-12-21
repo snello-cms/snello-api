@@ -173,7 +173,7 @@ jobs:
           file: ./${{ matrix.module }}/src/main/docker/Dockerfile.jvm
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.image_tags.outputs.tags }}
-          # pinned admin for the all-in-one image (remote run from snello-admin CI); empty = Dockerfile default (edge).
+          # Pinned admin for a remote run from snello-admin CI; empty = Dockerfile default.
           # SNELLO_DB_KIND: the all-in-one database (only that Dockerfile reads it)
           build-args: |
             ${{ inputs.admin_image && format('SNELLO_ADMIN_IMAGE={0}', inputs.admin_image) || '' }}

@@ -22,9 +22,8 @@
 #     -t snellocms/snello-all-in-one:alpha snello-all-in-one-app
 # Or:  dev/build-aio-image.sh [--skip-admin-build] [tag]
 #
-# Admin image: edge = latest push to snello-admin main (6.x admin). latest is only moved by a release tag and
-# still points at the 3.0.x admin, which lacks the 6.x pages (select query protection, scheduled actions, ...).
-# Pin a build instead with --build-arg SNELLO_ADMIN_IMAGE=snellocms/snello-admin:sha-<commit>
+# Admin main publishes edge and sha-<commit> tags; version tags are published only for Git release tags.
+# The default pins the tested Admin RC7 commit. Override it with --build-arg SNELLO_ADMIN_IMAGE=...
 #
 # Run (SSO required; AG-UI optional keys):
 #   docker run --rm -p 8080:8080 -v snello-aio:/data \
@@ -42,7 +41,7 @@
 #   mysql:  jdbc:mysql://db.example:3306/snello
 #   mssql:  jdbc:sqlserver://db.example:1433;databaseName=snello;encrypt=true;trustServerCertificate=false
 ###
-ARG SNELLO_ADMIN_IMAGE=snellocms/snello-admin:6.0.0-RC7
+ARG SNELLO_ADMIN_IMAGE=snellocms/snello-admin:sha-5d64810
 FROM ${SNELLO_ADMIN_IMAGE} AS snello-admin
 
 FROM registry.access.redhat.com/ubi10/openjdk-25-runtime:1.24
